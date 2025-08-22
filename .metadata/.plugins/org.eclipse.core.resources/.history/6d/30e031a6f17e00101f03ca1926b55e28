@@ -1,0 +1,73 @@
+package com.example.sbre.security;
+
+import java.util.ArrayList;
+import java.util.Collection;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import com.example.sbre.domain.Member;
+
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class UserDetailsImpl implements UserDetails{
+	
+	private Member member;
+
+	public UserDetailsImpl(Member member) {
+		
+		this.member = member;
+	}
+
+	@Override
+	public Collection<? extends GrantedAuthority> getAuthorities() {
+// 권한들을 리턴
+		Collection<GrantedAuthority> roleList = new ArrayList<>();
+		
+		roleList.add(()->{
+			return "ROLE_"+ member.getRole();
+		});
+		
+		return roleList;
+	}
+
+	@Override
+	public String getPassword() {
+		
+		return member.getPassword();
+	}
+
+	@Override
+	public String getUsername() {
+		
+		return member.getUsername();
+	}
+
+	@Override
+	public boolean isAccountNonExpired() {
+		
+		return UserDetails.super.isAccountNonExpired();
+	}
+
+	@Override
+	public boolean isAccountNonLocked() {
+		// TODO Auto-generated method stub
+		return UserDetails.super.isAccountNonLocked();
+	}
+
+	@Override
+	public boolean isCredentialsNonExpired() {
+		// TODO Auto-generated method stub
+		return UserDetails.super.isCredentialsNonExpired();
+	}
+
+	@Override
+	public boolean isEnabled() {
+		// TODO Auto-generated method stub
+		return UserDetails.super.isEnabled();
+	}
+
+}

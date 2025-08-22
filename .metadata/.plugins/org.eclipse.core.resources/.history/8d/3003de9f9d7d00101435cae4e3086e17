@@ -1,0 +1,49 @@
+package com.example.board.service;
+
+import java.net.http.HttpHeaders;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.RequestEntity;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
+
+@Service
+public class KakaoLoginService {
+
+	public String getAccessToken(String code) {
+		
+
+		// 요청 헤더 세팅
+		HttpHeaders header = new HttpHeaders();
+		
+		header.add("Content-Type","application/x-www-form-urlencoded;charset=utf-8");
+		
+		// 요청 바디 세팅
+		MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+		
+		body.add("grant_type", "authorization_code");
+		body.add("client_id", "aac30abe5f581fef6103f9f99b364e2c");
+		body.add("redirect_uri", "http://localhost:8888/oauth/kakao");
+		body.add("code", code);
+		
+		// 요청 객체 세팅
+		HttpEntity<MultiValueMap<String, String>> requestEntity = new HttpEntity<>(body,header);
+		
+		// 요청하기
+		RestTemplate restTemplate = new RestTemplate();
+		
+		ResponseEntity<String> responseEntity = restTemplate.exchange(
+									"https://kauth.kakao.com/oauth/token", 
+									HttpMethod.POST,
+									requestEntity,
+									String.class			
+				);
+		return responseEntity.getBody();
+	}
+	
+}

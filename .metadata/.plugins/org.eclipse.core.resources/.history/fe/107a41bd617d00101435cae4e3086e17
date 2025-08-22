@@ -1,0 +1,40 @@
+package com.example.board.config;
+
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import com.example.board.upload.StorageProperties;
+
+@Configuration // 환경설정 클래스라고 인식을 함
+public class WebConfig implements WebMvcConfigurer{ // 스프링 프로젝트 전체 환경설정 클래스
+	
+	@Autowired
+	private StorageProperties props;
+	
+	
+	@Override
+	public void addResourceHandlers(ResourceHandlerRegistry registry) {
+		registry.addResourceHandler("/images/**") // **이게 두개면 하위 경로를 모두 잡음
+				.addResourceLocations("file:" + props.getUploadDir() + "/");
+	}
+
+	@Bean // 빈으로 등록해서 의존성 주입으로만 사용할 수 있게끔 객체 생성 알아서 해주도록 메서드 만든 것
+	ModelMapper modelMapper() {
+		return new ModelMapper();
+	}
+
+	@Override
+	public void addInterceptors(InterceptorRegistry registry) {
+
+		registry.addInterceptor(new AuthInterceptor()).addPathPatterns("/","/post/**"); //만들어 둔 인터셉터 클래스를 가져옴 -> 로그인 안 하면 인덱스페이지를 못 감(로그인 페이지에 삶)
+	}
+	
+	
+	
+	
+}

@@ -1,0 +1,15 @@
+package com.example.board.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+@Controller
+public class KakaoLoginController {
+	
+	@GetMapping("/oauth/kakao")
+	@ResponseBody
+	public String kakaoCallback(String code) {
+		return "카카오에서 받아 온 인가 코드 : "+ code;
+	}
+}

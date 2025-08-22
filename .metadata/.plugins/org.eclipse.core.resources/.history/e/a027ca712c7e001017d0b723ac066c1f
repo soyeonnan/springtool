@@ -1,0 +1,66 @@
+package com.example.board.service;
+
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional; 
+
+import com.example.board.domain.RoleType;
+import com.example.board.domain.User;
+import com.example.board.repository.UserRepository; // User는 우리가 만든 걸 가져와야 함(내장 User가 있어서) 
+
+
+
+@Service
+public class MemberService {
+	
+	@Autowired 
+	private UserRepository userRepository; // DB에 넣을 레파지토리
+	
+	@Autowired
+	private PasswordEncoder passwordEncoder;
+	
+	
+	
+	// 컨트롤러에서 회원가입 정보를 받아와서 권한을 부여하고 DB에 삽입해주는 메서드
+	@Transactional // 이 메서드가 하나의 작업 단위가 됨-> 중간에 실패하면 롤백 함(정상적으로 수행이 되어야지 진행) 
+	public void insertUser(User user) {
+		user.setRole(RoleType.USER); // 권한부여
+		// 회원가입 시 전달받은 비밀번호을 패스워드인코더를 활용해 암호화 처리
+		String pw = passwordEncoder.encode(user.getPassword());
+		// 암호화 된 비밀번호를 user 객체에 다시 넣어줌
+		user.setPassword(pw);
+				
+		userRepository.save(user); // 레퍼지토리에 저장
+	}
+	
+	// username을 이용해서 DB 조회
+	public User getUser(String username) { 
+		
+		// select 검색 결과가 있으면 해당 내용이 findUser에 담기고, 없으면 new User() 생성 된 빈 객체가 findUser에 담김
+		User findUser = userRepository.findByUsername(username).orElseGet(()->{ // 있으면 있는 걸 리턴, 없으면 코드 만들걸로 진행
+			return new User();
+		});
+		return findUser;
+	}
+	
+	public User updateUser(User user) {
+		User findUser = userRepository.findById(user.getId()).get();
+		
+		findUser.setUsername( user.getUsername() );
+		
+		String pw = passwordEncoder.encode(user.getPassword());
+		findUser.setPassword( pw );
+		findUser.setEmail( user.getEmail() );
+		
+		userRepository.save(findUser);
+		
+		return findUser;
+	}
+	
+	public void deleteUser(int id) {
+		userRepository.deleteById(id);
+	}
+}

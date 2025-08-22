@@ -1,0 +1,6 @@
+package com.example.sbre.config;
+
+@don
+public class SecurityConfig {
+
+}

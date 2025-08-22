@@ -1,0 +1,32 @@
+package com.example.board.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import com.example.board.domain.User;
+import com.example.board.service.KakaoLoginService;
+import com.example.board.service.MemberService;
+
+@Controller
+public class KakaoLoginController {
+	
+	@Autowired
+	private KakaoLoginService kakaoLoginService;
+	
+	@Autowired
+	private MemberService memberService;
+	
+	@GetMapping("/oauth/kakao")
+	@ResponseBody
+	public String kakaoCallback(String code) {
+		String accessToken = kakaoLoginService.getAccessToken(code); 
+		
+		User userInfo = kakaoLoginService.getUserInfo(accessToken);
+		
+		User findUser = memberService.getUser(userInfo.getUsername());
+		
+		return  userInfo.toString();
+	}
+}

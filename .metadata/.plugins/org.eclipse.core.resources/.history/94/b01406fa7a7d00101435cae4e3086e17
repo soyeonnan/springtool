@@ -1,0 +1,128 @@
+package com.example.board.controller;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import com.example.board.domain.ResponseDTO;
+import com.example.board.domain.User;
+import com.example.board.domain.UserDTO;
+import com.example.board.repository.UserRepository;
+import com.example.board.service.MemberService;
+
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+
+@Controller
+public class MemberController {
+
+    private final UserRepository userRepository;
+    
+    @Autowired
+	private ModelMapper modelMapper;
+	
+	@Autowired
+	private MemberService memberService;
+
+    MemberController(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+		
+	// 요청 받으면 회원가입 페이지로
+	@GetMapping("/auth/join")
+	public String join() {
+		// 기본 경로는 템플릿까지임 (유저폴더 안에 조인을 경로 잡음)
+		return "user/join";
+	}
+	
+	@PostMapping("/auth/join") // 회원 가입
+	@ResponseBody //JSON 파일로
+	public ResponseDTO<?> insertUser(@Valid @RequestBody UserDTO userDTO, BindingResult bindingResult){
+		
+//		if(bindingResult.hasErrors()) { // error가 있냐 없냐 물어봄
+//			
+//			Map<String, String> errorMap = new HashMap<>(); // error정보를 담아주는 컬렉션 구현
+//			
+//			for(FieldError error : bindingResult.getFieldErrors()) { // error가 난 모든 것들은 리스트에 담아 줌
+//				errorMap.put(error.getField(), error.getDefaultMessage());
+//				// error가 난 필드명, 에러가 난 메세지를 키,벨류 형태로 담아줌
+//				
+//			}
+//			return new ResponseDTO<>(HttpStatus.BAD_REQUEST.value(),errorMap);
+//		}
+		
+		User user = modelMapper.map( userDTO, User.class ); 
+		// modelMapper를 안 쓰고 하려면
+		// user.setUsername(userDTO.getUsername()); 이렇게 주르륵 써야 함 
+		
+		User findUser = memberService.getUser(user.getUsername());
+		
+		if(findUser.getUsername() == null) {
+			memberService.insertUser(user); 
+		
+			return new ResponseDTO<>( HttpStatus.OK.value(), user.getUsername() + "님 회원가입 성공!" ); // 첫번쨰는 상태코드,2번째는 응답데이터
+			// responseEntity라는 생성자가 있는데 지금 사용한 코드(비슷하게)가 내장되어 있음
+		}else {
+			return new ResponseDTO<>(HttpStatus.BAD_REQUEST.value(), user.getUsername()+"님은 이미 가입 한 회원입니다.");
+		}
+		
+		
+	}
+	
+	@PostMapping("/auth/join2") // 이렇게 처리해도 똑같이 처리 됨 ( form태그 ) -> alret을 사용 할 수 없음
+	public String insertUser2(User user, Model model) {
+		memberService.insertUser(user);
+		
+		model.addAttribute("msg",user.getUsername()+"님 가입 성공!");
+		
+		return "index";
+	}
+	
+	
+	@GetMapping("/auth/info")
+	public String info(HttpSession session, Model model) {
+		// 나중에 작업 할 때 세션에 담긴 정보는 제한적이라고 가정 (username만 있다고 침)
+		User principal = (User)session.getAttribute("principal");
+		
+		User userInfo = memberService.getUser(principal.getUsername());
+		
+		model.addAttribute("info",userInfo);
+		
+		
+		 return "user/info"; 
+	}
+	
+	@PostMapping("/auth/info")
+	@ResponseBody
+	public ResponseDTO<?> info(@RequestBody User user, HttpSession session) {
+		
+		User findUser = memberService.updateUser(user);
+		
+		session.setAttribute("principal", findUser);
+		
+		return new ResponseDTO<>(HttpStatus.OK.value(),"회원정보 수정완료");
+	}
+	
+	@DeleteMapping("/auth/user")
+	@ResponseBody
+	public ResponseDTO<?> delete(@RequestParam int id, HttpSession session) {
+		memberService.deleteUser(id);
+		session.invalidate(); // 탈퇴하면 강제로 로그아웃
+		
+		return new ResponseDTO<>(HttpStatus.OK.value(),"회원 정보 삭제");
+	}
+	
+}

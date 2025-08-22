@@ -1,0 +1,83 @@
+package com.example.board.cotroller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import com.example.board.domain.ResponseDTO;
+import com.example.board.domain.User;
+import com.example.board.service.MemberService;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class MemberController {
+	
+	@Autowired
+	private MemberService memberService;
+		
+	// 요청 받으면 회원가입 페이지로
+	@GetMapping("/auth/join")
+	public String join() {
+		// 기본 경로는 템플릿까지임 (유저폴더 안에 조인을 경로 잡음)
+		return "user/join";
+	}
+	
+	@PostMapping("/auth/join") // 회원 가입
+	@ResponseBody //JSON 파일로
+	public ResponseDTO<?> insertUser(@RequestBody User user){
+		User findUser = memberService.getUser(user.getUsername());
+		
+		if(findUser.getUsername() == null) {
+			memberService.insertUser(user); 
+		
+			return new ResponseDTO<>( HttpStatus.OK.value(), user.getUsername() + "님 회원가입 성공!" ); // 첫번쨰는 상태코드,2번째는 응답데이터
+			// responseEntity라는 생성자가 있는데 지금 사용한 코드(비슷하게)가 내장되어 있음
+		}else {
+			return new ResponseDTO<>(HttpStatus.BAD_REQUEST.value(), user.getUsername()+"님은 이미 가입 한 회원입니다.");
+		}
+		
+		
+	}
+	
+	@PostMapping("/auth/join2") // 이렇게 처리해도 똑같이 처리 됨 ( form태그 ) -> alret을 사용 할 수 없음
+	public String insertUser2(User user, Model model) {
+		memberService.insertUser(user);
+		
+		model.addAttribute("msg",user.getUsername()+"님 가입 성공!");
+		
+		return "index";
+	}
+	
+	@GetMapping("/auth/login") // 로그인 페이지로 이동
+	public String lojin() {
+		return "user/login";
+	}
+	
+	@PostMapping("/auth/login")
+	public ResponseDTO<?> login(@RequestBody User user, HttpSession session) { // session은 model이랑 비슷한데 브라우저 열려있는 동안 계속 유지
+		
+		User findUser = memberService.getUser(user.getUsername());
+		
+		if(findUser.getUsername() == null) { 
+		
+			return new ResponseDTO<>( HttpStatus.BAD_REQUEST.value(),   "잘못 된 아이디" ); 
+			
+		}else {
+			if(user.getPassword().equals(findUser.getPassword())) {
+				// 로그인 성공
+				session.setAttribute("principal", findUser); // (키,벨류)
+						
+			}else {
+				return new ResponseDTO<>( HttpStatus.BAD_REQUEST.value(),   "비밀번호 오류" ); 
+			}
+		}
+		
+	}
+	
+}

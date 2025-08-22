@@ -1,0 +1,40 @@
+package com.example.test.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.test.Repository.WeatherRepository;
+import com.example.test.domain.Weather;
+
+import lombok.Data;
+
+@RestController
+public class WeatherController {
+	
+	@Autowired 
+	// final을 넣으면 위에 레스트 컨트롤러 밑에 다른 걸 넣어서 사용하는게 더 편함(익숙해지면/지금은 보기 편하게 이렇게)
+	private WeatherRepository weatherRepository;
+	
+	@PostMapping("/api/weather")
+	public String insertWeather(@RequestBody Weather weather) {
+		
+		weatherRepository.save(weather);
+//		System.out.println(weather.toString()); -> 정보를 잘 받나 확인
+		
+		return weather.getWeatherText()+"날씨 정보 저장 완료";
+	}
+	
+	@GetMapping("/api/weather/all")
+	public List<Weather> getWeatherList (){
+		List<Weather> weather = weatherRepository.findAll();
+	
+		return weather;
+	}
+	
+
+}

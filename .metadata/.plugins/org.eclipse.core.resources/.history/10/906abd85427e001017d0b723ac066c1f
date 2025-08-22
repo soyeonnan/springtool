@@ -1,0 +1,59 @@
+package com.example.board.security;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.stereotype.Service;
+
+import com.example.board.domain.OAuthType;
+import com.example.board.domain.RoleType;
+import com.example.board.domain.User;
+import com.example.board.service.MemberService;
+
+// 1. 사용자가 구글 로그인을 성공하면 구글에서 인증 code를 보내줌
+// 2. 받은 code를 이용헤서 accessToken을 달라고 재 요청을 함
+// 	  accessToken이 저장 된 OAuth2UserReqeust를 받게 됨
+// 3. OAuth2가 Oauth2UserRequest를 이용해서 loadUser메서드를 호출
+
+@Service
+public class OAuth2UserDetailsServiceImpl extends DefaultOAuth2UserService{
+
+	@Autowired
+	private PasswordEncoder passwordEncoder;
+	
+	@Autowired
+	private MemberService memberService;
+	
+	@Value("${google.default.password}")
+	private String googlePassword;
+	
+	@Override
+	public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
+		// 부모 클래스에 구현 된 loadUser메서드를 호출해서 구글 회원 정보를 받아 옴
+		OAuth2User oAuth2User = super.loadUser(userRequest); 
+		
+		// 구글에서 받아 온 정보를 꺼내 옴
+		String id = oAuth2User.getAttribute("sub");
+		String email = oAuth2User.getAttribute("email");
+		String username = email + "_" + id;
+		String password = passwordEncoder.encode(googlePassword);
+		
+		User findUser = memberService.getUser(username);
+		
+		if(findUser.getUsername() == null) {
+			findUser.setUsername(username);
+			findUser.setPassword(password);
+			findUser.setEmail(email);
+			findUser.setRole(RoleType.USER);
+			findUser.setOauth(OAuthType.GOOGLE);
+		}
+	
+	}
+	
+	
+
+}

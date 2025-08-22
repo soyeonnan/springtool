@@ -1,0 +1,48 @@
+package com.example.board.controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import com.example.board.domain.User;
+import com.example.board.service.KakaoLoginService;
+import com.example.board.service.MemberService;
+
+@Controller
+public class KakaoLoginController {
+	
+	@Autowired
+	private KakaoLoginService kakaoLoginService;
+	
+	@Autowired
+	private MemberService memberService;
+	
+	@Autowired
+	private AuthenticationManager authenticationManager;
+	
+	@GetMapping("/oauth/kakao")
+	@ResponseBody
+	public String kakaoCallback(String code) {
+		String accessToken = kakaoLoginService.getAccessToken(code); 
+		
+		User userInfo = kakaoLoginService.getUserInfo(accessToken);
+		// DB에 검색한 결과
+		// 카카오에서 받아 온 username이 DB에 있으면 해당 레코드 정보
+		// 없으면 빈 객체 형태로 리턴함 (memberServixe에 그렇게 구현해둠)
+		User findUser = memberService.getUser(userInfo.getUsername());
+		
+		if(findUser.getUsername()==null) {
+			memberService.insertUser(userInfo);
+		}
+		
+		UsernamePasswordAuthenticationToken token = 
+				new UsernamePasswordAuthenticationToken(userInfo.getUsername(), userInfo.getPassword());
+		
+		
+		
+		return  userInfo.toString();
+	}
+}

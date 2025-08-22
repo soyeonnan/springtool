@@ -1,0 +1,27 @@
+package com.example.test.controller;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.test.Repository.WeatherRepository;
+import com.example.test.domain.Weather;
+
+import lombok.Data;
+
+@RestController
+public class WeatherController {
+	private WeatherRepository weatherRepository;
+	
+	@PostMapping("/api/weather")
+	public String insertWeather(@RequestBody Weather weather) {
+//		weather.set(.WEATHER);
+//		
+//		JpaRepository.save(weather);
+//		System.out.println(weather.toString()); -> 정보를 잘 받나 확인
+		
+		return weather.getWeatherText()+"날씨 정보 저장 완료";
+	}
+	
+
+}

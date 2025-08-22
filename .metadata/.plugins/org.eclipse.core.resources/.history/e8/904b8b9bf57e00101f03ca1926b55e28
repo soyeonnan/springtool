@@ -1,0 +1,13 @@
+package com.example.sbre.jwt;
+
+import org.springframework.stereotype.Service;
+
+@Service
+public class JwtService {
+
+	// 토큰의 만료 시간 저장 변수 ( 단위 : ms )
+	static final long EXPIRATIONTIME = 24*60*60*1000;
+	
+	// 토큰 타입 ( 응답 헤더에 사용 될 접두어 )
+	static final String PREFIX = "Bearer";
+}
